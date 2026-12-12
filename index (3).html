@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Social Tasks — Earn Online</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card2: #1f2937;
+      --border: #374151;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 60px; }
+    a { color: var(--primary); text-decoration: none; }
+    button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.2s; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+      font-size: 14px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-size: 18px; font-weight: 800; color: #60a5fa; letter-spacing: 0.3px; }
+    .menu-btn {
+      background: var(--card2); color: var(--text); padding: 8px 12px;
+      font-size: 18px; border: 1px solid var(--border);
+    }
+
+    /* Drawer */
+    .drawer-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 90; display: none;
+    }
+    .drawer {
+      position: fixed; top: 0; right: -280px; width: 270px; height: 100%;
+      background: var(--card); border-left: 1px solid var(--border);
+      z-index: 100; padding: 18px; transition: right 0.25s ease;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .drawer.open { right: 0; }
+    .drawer-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px;
+    }
+    .nav-item {
+      text-align: left; background: transparent; color: var(--text);
+      padding: 11px 12px; border-radius: 8px; font-size: 14px;
+    }
+    .nav-item:hover, .nav-item.active { background: var(--card2); color: #60a5fa; }
+    .nav-item.admin-only { border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; }
+    .nav-item.logout { color: #f87171; margin-top: auto; }
+
+    /* Container & Cards */
+    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .stat-box {
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 20px; font-weight: 800; color: #34d399; }
+
+    /* Buttons */
+    .btn-primary { background: var(--primary); color: #fff; padding: 11px 16px; width: 100%; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #052e16; padding: 8px 12px; font-size: 13px; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 8px 12px; font-size: 13px; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+
+    /* Form groups */
+    .fg { margin-bottom: 12px; }
+    .fg label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+
+    /* Badges */
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+    }
+    .badge-pending { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .badge-approved { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .badge-rejected { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+    /* Category Pills */
+    .pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+    .pill {
+      white-space: nowrap; padding: 7px 13px; border-radius: 999px;
+      background: var(--card2); color: var(--muted); border: 1px solid var(--border); font-size: 12px;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Task Item */
+    .task-item {
+      background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .task-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .task-title { font-weight: 700; font-size: 14px; }
+    .task-pay { color: #34d399; font-weight: 800; font-size: 14px; white-space: nowrap; }
+
+    /* Toast / Alert */
+    .alert {
+      padding: 11px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: none;
+    }
+    .alert.error { background: rgba(239, 68, 68, 0.18); border: 1px solid var(--danger); color: #fca5a5; display: block; }
+    .alert.success { background: rgba(16, 185, 129, 0.18); border: 1px solid var(--success); color: #6ee7b7; display: block; }
+
+    /* Tabs */
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .auth-tab { flex: 1; padding: 10px; background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+    .auth-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">Social Tasks</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="headerBal" class="hidden" style="font-weight:700;color:#34d399;font-size:14px;">$0.0000</span>
+      <button id="menuBtn" class="menu-btn hidden" onclick="toggleDrawer(true)">☰</button>
+    </div>
+  </header>
+
+  <!-- Navigation Drawer -->
+  <div id="drawerOverlay" class="drawer-overlay" onclick="toggleDrawer(false)"></div>
+  <nav id="drawer" class="drawer">
+    <div class="drawer-header">
+      <div>
+        <div id="navEmail" style="font-weight:700;font-size:13px;">user@gmail.com</div>
+        <div id="navUid" class="muted" style="font-size:11px;">USR-000000</div>
+      </div>
+      <button class="btn-sm" onclick="toggleDrawer(false)">✕</button>
+    </div>
+    <button class="nav-item active" data-sec="dashboard" onclick="showSection('dashboard')">Dashboard</button>
+    <button class="nav-item" data-sec="tasks" onclick="showSection('tasks')">Live Tasks</button>
+    <button class="nav-item" data-sec="withdraw" onclick="showSection('withdraw')">Withdraw ($2 Min)</button>
+    <button class="nav-item" data-sec="referral" onclick="showSection('referral')">Referral (20%)</button>
+    <button class="nav-item" data-sec="announcements" onclick="showSection('announcements')">Announcements</button>
+    <button class="nav-item" data-sec="support" onclick="showSection('support')">Support</button>
+    <button id="adminNavBtn" class="nav-item admin-only hidden" data-sec="admin" onclick="showSection('admin')">Admin Panel</button>
+    <button class="nav-item logout" onclick="logout()">Logout</button>
+  </nav>
+
+  <main class="container">
+    <!-- Worker URL Setup Banner (shown only if placeholder is not replaced) -->
+    <div id="workerConfigBox" class="card hidden" style="border-color:#f59e0b;">
+      <div class="card-title" style="color:#fbbf24;">Connect Your Cloudflare Worker URL</div>
+      <p class="muted" style="margin-bottom:10px;">
+        Paste your deployed <strong>*.workers.dev</strong> URL below (or edit <code>WORKER_API_URL</code> inside <code>index.html</code>).
+      </p>
+      <div style="display:flex;gap:8px;">
+        <input id="workerUrlInput" type="url" placeholder="https://your-worker.your-subdomain.workers.dev" />
+        <button class="btn-primary" style="width:auto;white-space:nowrap;" onclick="saveWorkerUrl()">Save URL</button>
+      </div>
+    </div>
+
+    <div id="globalAlert" class="alert"></div>
+
+    <!-- AUTH SECTION -->
+    <section id="sec-auth" class="card" style="max-width:440px;margin:24px auto;">
+      <div class="auth-tabs">
+        <button id="tabSignin" class="auth-tab active" onclick="switchAuth('signin')">Sign In</button>
+        <button id="tabSignup" class="auth-tab" onclick="switchAuth('signup')">Sign Up</button>
+      </div>
+
+      <div id="signinForm">
+        <div class="fg">
+          <label>Gmail Address</label>
+          <input id="inEmail" type="email" placeholder="example@gmail.com" />
+        </div>
+        <div class="fg">
+          <label>6-Character Password</label>
+          <input id="inPass" type="password" maxlength="6" placeholder="••••••" />
+        </div>
+        <button class="btn-primary" onclick="handleSignIn()">Sign In</button>
+      </div>
+
+      <div id="signupForm" class="hidden">
+        <div class="fg">
+          <label>Gmail Address (@gmail.com only)</label>
+          <input id="upEmail" type="email" placeholder="example@gmail.com" />
+        </div>
+        <div class="fg">
+          <label>Password (Exact 6 characters)</label>
+          <input id="upPass" type="password" maxlength="6" placeholder="123456" />
+        </div>
+        <div class="fg">
+          <label>Referral Code (Optional)</label>
+          <input id="upRef" type="text" placeholder="USR-123456" />
+        </div>
+        <button class="btn-primary" onclick="handleSignUp()">Create Account</button>
+      </div>
+    </section>
+
+    <!-- DASHBOARD SECTION -->
+    <section id="sec-dashboard" class="hidden">
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="stat-box">
+          <div class="stat-label">Available Balance</div>
+          <div id="dashBal" class="stat-val">$0.0000</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Total Earned</div>
+          <div id="dashTotal" class="stat-val" style="color:#60a5fa;">$0.0000</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Approved Tasks</div>
+          <div id="dashApp" class="stat-val" style="color:#f9fafb;">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Rejected Tasks</div>
+          <div id="dashRej" class="stat-val" style="color:#f87171;">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Earnings Breakdown by Category</div>
+        <div id="earningsBreakdown" class="muted">No earnings yet.</div>
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button class="btn-primary" onclick="showSection('tasks')">Start Earning (Live Tasks)</button>
+        <button class="btn-primary" style="background:#10b981;color:#052e16;" onclick="showSection('withdraw')">Withdraw Funds</button>
+      </div>
+    </section>
+
+    <!-- LIVE TASKS SECTION -->
+    <section id="sec-tasks" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="card-title" style="margin:0;">Available Live Tasks</div>
+          <button class="btn-sm" onclick="loadTasks(currentCat)">Refresh</button>
+        </div>
+        <div id="catPills" class="pills"></div>
+        <div id="tasksList" class="muted">Loading tasks...</div>
+      </div>
+    </section>
+
+    <!-- WITHDRAW SECTION -->
+    <section id="sec-withdraw" class="hidden">
+      <div class="card">
+        <div class="card-title">Request Withdrawal (Minimum $2.00)</div>
+        <div class="fg">
+          <label>Payment Method</label>
+          <select id="wdMethod" onchange="toggleWdFields()">
+            <option value="Easypaisa">Easypaisa</option>
+            <option value="JazzCash">JazzCash</option>
+            <option value="Binance">Binance</option>
+          </select>
+        </div>
+
+        <div id="pkFields">
+          <div class="fg">
+            <label>Account Number</label>
+            <input id="wdAccNum" type="text" placeholder="03XXXXXXXXX" />
+          </div>
+          <div class="fg">
+            <label>Account Title / Name</label>
+            <input id="wdAccName" type="text" placeholder="Full Name" />
+          </div>
+        </div>
+
+        <div id="binanceFields" class="hidden">
+          <div class="fg">
+            <label>Binance Pay ID / UID</label>
+            <input id="wdBinId" type="text" placeholder="e.g. 123456789" />
+          </div>
+          <div class="fg">
+            <label>Binance Nickname</label>
+            <input id="wdBinNick" type="text" placeholder="Your Binance Nickname" />
+          </div>
+        </div>
+
+        <div class="fg">
+          <label>Amount in USD ($2.00 Minimum)</label>
+          <input id="wdAmount" type="number" step="0.01" min="2" placeholder="2.00" />
+        </div>
+
+        <button class="btn-primary" onclick="submitWithdraw()">Submit Withdrawal Request</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">My Withdrawal History</div>
+        <div id="myWdList" class="muted">No withdrawals yet.</div>
+      </div>
+    </section>
+
+    <!-- REFERRAL SECTION -->
+    <section id="sec-referral" class="hidden">
+      <div class="card">
+        <div class="card-title">Invite & Earn 20% Commission</div>
+        <p class="muted" style="margin-bottom:12px;">
+          Share your Referral Code or Link. You automatically earn <strong>20%</strong> of every task approved for your referred users!
+        </p>
+        <div class="fg">
+          <label>Your Referral Code</label>
+          <input id="myRefCode" type="text" readonly />
+        </div>
+        <div class="fg">
+          <label>Your Referral Link</label>
+          <input id="myRefLink" type="text" readonly />
+        </div>
+        <button class="btn-primary" onclick="copyRef()">Copy Referral Link</button>
+      </div>
+    </section>
+
+    <!-- ANNOUNCEMENTS SECTION -->
+    <section id="sec-announcements" class="hidden">
+      <div class="card">
+        <div class="card-title">Official Announcements</div>
+        <div id="broadcastList" class="muted">Loading announcements...</div>
+      </div>
+    </section>
+
+    <!-- SUPPORT SECTION -->
+    <section id="sec-support" class="hidden">
+      <div class="card">
+        <div class="card-title">Contact Support</div>
+        <div class="fg">
+          <label>Write your issue or message</label>
+          <textarea id="supMsg" rows="4" placeholder="Describe your question or issue..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="sendSupport()">Send Message</button>
+      </div>
+    </section>
+
+    <!-- ADMIN PANEL SECTION -->
+    <section id="sec-admin" class="hidden">
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="stat-box">
+          <div class="stat-label">Total Users Balance</div>
+          <div id="admTotBal" class="stat-val">$0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Registered Users</div>
+          <div id="admUsersCnt" class="stat-val" style="color:#60a5fa;">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Online Today</div>
+          <div id="admOnlineCnt" class="stat-val" style="color:#fbbf24;">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Completed Tasks</div>
+          <div id="admTasksCnt" class="stat-val" style="color:#f9fafb;">0</div>
+        </div>
+      </div>
+
+      <!-- Pending & All Withdrawals -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="card-title" style="margin:0;">Withdrawal Requests</div>
+          <button class="btn-sm" onclick="loadAdmin()">Refresh Admin</button>
+        </div>
+        <div id="admWdList" class="muted">Loading...</div>
+      </div>
+
+      <!-- Adjust User Balance -->
+      <div class="card">
+        <div class="card-title">Adjust User Balance</div>
+        <div class="grid-2">
+          <div class="fg">
+            <label>User ID (e.g. USR-123456)</label>
+            <input id="adjUid" type="text" placeholder="USR-123456" />
+          </div>
+          <div class="fg">
+            <label>Action</label>
+            <select id="adjMode">
+              <option value="add">Add (+)</option>
+              <option value="minus">Deduct (-)</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Amount ($)</label>
+            <input id="adjAmt" type="number" step="0.01" placeholder="1.00" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="adminAdjust()">Update Balance</button>
+      </div>
+
+      <!-- Send Broadcast -->
+      <div class="card">
+        <div class="card-title">Send Broadcast Announcement</div>
+        <div class="fg">
+          <label>Title</label>
+          <input id="bcTitle" type="text" placeholder="Important Update" />
+        </div>
+        <div class="fg">
+          <label>Message</label>
+          <textarea id="bcMsg" rows="3" placeholder="Write announcement for all users..."></textarea>
+        </div>
+        <button class="btn-primary" onclick="adminBroadcast()">Publish Broadcast</button>
+      </div>
+
+      <!-- Support Messages -->
+      <div class="card">
+        <div class="card-title">User Support Messages</div>
+        <div id="admMsgList" class="muted">No messages.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Replace with your Cloudflare Worker URL or save it via the top banner
+    const DEFAULT_WORKER_URL = "";
+    let WORKER_API_URL = (localStorage.getItem("st_worker_url") || DEFAULT_WORKER_URL).trim().replace(/\/+$/, "");
+    let currentUser = null;
+    let currentCat = "all";
+
+    function initApp() {
+      const params = new URLSearchParams(window.location.search);
+      const ref = params.get("ref");
+      if (ref) {
+        document.getElementById("upRef").value = ref;
+        switchAuth("signup");
+      }
+
+      if (!WORKER_API_URL) {
+        document.getElementById("workerConfigBox").classList.remove("hidden");
+      }
+
+      const saved = localStorage.getItem("st_user");
+      if (saved) {
+        try {
+          currentUser = JSON.parse(saved);
+          enterApp();
+        } catch {
+          localStorage.removeItem("st_user");
+        }
+      }
+    }
+
+    function saveWorkerUrl() {
+      const val = document.getElementById("workerUrlInput").value.trim().replace(/\/+$/, "");
+      if (!val.startsWith("http")) return showAlert("Please enter a valid https://*.workers.dev URL", "error");
+      WORKER_API_URL = val;
+      localStorage.setItem("st_worker_url", val);
+      document.getElementById("workerConfigBox").classList.add("hidden");
+      showAlert("Worker URL saved!", "success");
+    }
+
+    function showAlert(msg, type = "error") {
+      const el = document.getElementById("globalAlert");
+      el.textContent = msg;
+      el.className = "alert " + type;
+      setTimeout(() => { el.className = "alert"; }, 4500);
+    }
+
+    async function apiCall(path, options = {}) {
+      if (!WORKER_API_URL) {
+        document.getElementById("workerConfigBox").classList.remove("hidden");
+        throw new Error("Please enter your Cloudflare Worker URL first.");
+      }
+      const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+      if (currentUser && currentUser.isAdmin && currentUser.adminKey) {
+        headers["X-Admin-Session"] = currentUser.adminKey;
+      }
+      const res = await fetch(WORKER_API_URL + path, { ...options, headers });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || "Request failed");
+      }
+      return data;
+    }
+
+    function switchAuth(mode) {
+      document.getElementById("tabSignin").classList.toggle("active", mode === "signin");
+      document.getElementById("tabSignup").classList.toggle("active", mode === "signup");
+      document.getElementById("signinForm").classList.toggle("hidden", mode !== "signin");
+      document.getElementById("signupForm").classList.toggle("hidden", mode !== "signup");
+    }
+
+    async function handleSignIn() {
+      try {
+        const email = document.getElementById("inEmail").value.trim();
+        const password = document.getElementById("inPass").value.trim();
+        const res = await apiCall("/auth/signin", {
+          method: "POST",
+          body: JSON.stringify({ email, password })
+        });
+        currentUser = res.user;
+        localStorage.setItem("st_user", JSON.stringify(currentUser));
+        enterApp();
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    async function handleSignUp() {
+      try {
+        const email = document.getElementById("upEmail").value.trim();
+        const password = document.getElementById("upPass").value.trim();
+        const refCode = document.getElementById("upRef").value.trim();
+        const res = await apiCall("/auth/signup", {
+          method: "POST",
+          body: JSON.stringify({ email, password, refCode })
+        });
+        currentUser = res.user;
+        localStorage.setItem("st_user", JSON.stringify(currentUser));
+        enterApp();
+        showAlert("Account created successfully!", "success");
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem("st_user");
+      toggleDrawer(false);
+      document.getElementById("menuBtn").classList.add("hidden");
+      document.getElementById("headerBal").classList.add("hidden");
+      ["dashboard", "tasks", "withdraw", "referral", "announcements", "support", "admin"].forEach(s => {
+        document.getElementById("sec-" + s).classList.add("hidden");
+      });
+      document.getElementById("sec-auth").classList.remove("hidden");
+    }
+
+    function enterApp() {
+      document.getElementById("sec-auth").classList.add("hidden");
+      document.getElementById("menuBtn").classList.remove("hidden");
+      document.getElementById("headerBal").classList.remove("hidden");
+      document.getElementById("navEmail").textContent = currentUser.email;
+      document.getElementById("navUid").textContent = currentUser.uid;
+      if (currentUser.isAdmin) {
+        document.getElementById("adminNavBtn").classList.remove("hidden");
+      } else {
+        document.getElementById("adminNavBtn").classList.add("hidden");
+      }
+      renderUserStats();
+      showSection("dashboard");
+      refreshProfile();
+    }
+
+    async function refreshProfile() {
+      if (!currentUser) return;
+      try {
+        const res = await apiCall("/api/me?uid=" + encodeURIComponent(currentUser.uid));
+        currentUser = res.user;
+        localStorage.setItem("st_user", JSON.stringify(currentUser));
+        renderUserStats();
+      } catch {}
+    }
+
+    function renderUserStats() {
+      if (!currentUser) return;
+      const bal = Number(currentUser.balance || 0).toFixed(4);
+      const tot = Number(currentUser.totalEarned || 0).toFixed(4);
+      document.getElementById("headerBal").textContent = "$" + bal;
+      document.getElementById("dashBal").textContent = "$" + bal;
+      document.getElementById("dashTotal").textContent = "$" + tot;
+      document.getElementById("dashApp").textContent = currentUser.approvedCount || 0;
+      document.getElementById("dashRej").textContent = currentUser.rejectedCount || 0;
+
+      document.getElementById("myRefCode").value = currentUser.uid;
+      const baseLink = window.location.origin + window.location.pathname;
+      document.getElementById("myRefLink").value = `${baseLink}?ref=${encodeURIComponent(currentUser.uid)}`;
+
+      const ear = currentUser.earnings || {};
+      const keys = Object.keys(ear);
+      const box = document.getElementById("earningsBreakdown");
+      if (!keys.length) {
+        box.textContent = "No earnings recorded yet.";
+      } else {
+        box.innerHTML = keys.map(k =>
+          `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+            <span style="text-transform:capitalize;">${k.replace(/_/g, " ")}</span>
+            <strong style="color:#34d399;">$${Number(ear[k] || 0).toFixed(4)}</strong>
+          </div>`
+        ).join("");
+      }
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById("drawer").classList.toggle("open", open);
+      document.getElementById("drawerOverlay").style.display = open ? "block" : "none";
+    }
+
+    function showSection(sec) {
+      toggleDrawer(false);
+      ["dashboard", "tasks", "withdraw", "referral", "announcements", "support", "admin"].forEach(s => {
+        document.getElementById("sec-" + s).classList.toggle("hidden", s !== sec);
+      });
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.sec === sec);
+      });
+
+      if (sec === "dashboard") refreshProfile();
+      if (sec === "tasks") loadTasks(currentCat);
+      if (sec === "withdraw") loadMyWithdrawals();
+      if (sec === "announcements") loadBroadcasts();
+      if (sec === "admin") loadAdmin();
+    }
+
+    // Tasks
+    async function loadTasks(cat = "all") {
+      currentCat = cat;
+      const listEl = document.getElementById("tasksList");
+      listEl.textContent = "Loading live tasks...";
+      try {
+        const res = await apiCall("/api/tasks?category=" + encodeURIComponent(cat));
+        const pillsEl = document.getElementById("catPills");
+        const cats = [{ slug: "all", label: "All Tasks" }, ...(res.categories || [])];
+        pillsEl.innerHTML = cats.map(c =>
+          `<button class="pill ${c.slug === cat ? "active" : ""}" onclick="loadTasks('${c.slug}')">${c.label}${c.count ? ` (${c.count})` : ""}</button>`
+        ).join("");
+
+        const tasks = res.tasks || [];
+        if (!tasks.length) {
+          listEl.textContent = res.error || "No tasks available right now.";
+          return;
+        }
+        listEl.innerHTML = tasks.slice(0, 60).map(t =>
+          `<div class="task-item">
+            <div class="task-top">
+              <div>
+                <div class="task-title">${escapeHtml(t.title)}</div>
+                <div class="muted">${escapeHtml(t.category_label)} • ID #${t.id}</div>
+              </div>
+              <div class="task-pay">+$${Number(t.user_payout || 0).toFixed(4)}</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-success" onclick="completeTask('${escapeAttr(t.category)}', ${Number(t.rate || 0)}, true)">Complete & Claim</button>
+            </div>
+          </div>`
+        ).join("");
+      } catch (e) {
+        listEl.textContent = e.message;
+      }
+    }
+
+    async function completeTask(category, grossAmount, approved) {
+      try {
+        const res = await apiCall("/api/approve-task", {
+          method: "POST",
+          body: JSON.stringify({ uid: currentUser.uid, category, grossAmount, approved })
+        });
+        currentUser = { ...currentUser, ...res.user };
+        localStorage.setItem("st_user", JSON.stringify(currentUser));
+        renderUserStats();
+        showAlert(`Task approved! +$${Number(res.userGain || 0).toFixed(4)} added to balance.`, "success");
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    // Withdrawals
+    function toggleWdFields() {
+      const m = document.getElementById("wdMethod").value;
+      document.getElementById("pkFields").classList.toggle("hidden", m === "Binance");
+      document.getElementById("binanceFields").classList.toggle("hidden", m !== "Binance");
+    }
+
+    async function submitWithdraw() {
+      try {
+        const method = document.getElementById("wdMethod").value;
+        const amount = Number(document.getElementById("wdAmount").value);
+        const payload = {
+          uid: currentUser.uid,
+          method,
+          amount,
+          accountNumber: document.getElementById("wdAccNum").value.trim(),
+          accountName: document.getElementById("wdAccName").value.trim(),
+          binanceId: document.getElementById("wdBinId").value.trim(),
+          binanceNickname: document.getElementById("wdBinNick").value.trim()
+        };
+        const res = await apiCall("/api/withdraw/request", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        currentUser.balance = res.newBalance;
+        localStorage.setItem("st_user", JSON.stringify(currentUser));
+        renderUserStats();
+        document.getElementById("wdAmount").value = "";
+        showAlert("Withdrawal request submitted!", "success");
+        loadMyWithdrawals();
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    async function loadMyWithdrawals() {
+      const box = document.getElementById("myWdList");
+      box.textContent = "Loading...";
+      try {
+        const res = await apiCall("/api/withdraw/mine?uid=" + encodeURIComponent(currentUser.uid));
+        const list = res.withdrawals || [];
+        if (!list.length) {
+          box.textContent = "No withdrawal requests yet.";
+          return;
+        }
+        box.innerHTML = `<div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Method</th><th>Details</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            ${list.map(w => {
+              const det = w.method === "Binance"
+                ? `${escapeHtml(w.binanceNickname)} (${escapeHtml(w.binanceId)})`
+                : `${escapeHtml(w.accountName)} (${escapeHtml(w.accountNumber)})`;
+              return `<tr>
+                <td>${escapeHtml(w.id)}</td>
+                <td>${escapeHtml(w.method)}</td>
+                <td>${det}</td>
+                <td>$${Number(w.amount).toFixed(2)}</td>
+                <td><span class="badge badge-${w.status}">${w.status}</span></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table></div>`;
+      } catch (e) {
+        box.textContent = e.message;
+      }
+    }
+
+    // Referral
+    function copyRef() {
+      const link = document.getElementById("myRefLink").value;
+      navigator.clipboard?.writeText(link);
+      showAlert("Referral link copied!", "success");
+    }
+
+    // Announcements
+    async function loadBroadcasts() {
+      const box = document.getElementById("broadcastList");
+      box.textContent = "Loading...";
+      try {
+        const res = await apiCall("/api/broadcasts");
+        const list = res.broadcasts || [];
+        if (!list.length) {
+          box.textContent = "No announcements yet.";
+          return;
+        }
+        box.innerHTML = list.map(b =>
+          `<div class="stat-box" style="margin-bottom:10px;">
+            <div style="font-weight:700;color:#60a5fa;margin-bottom:4px;">${escapeHtml(b.title)}</div>
+            <div style="font-size:13px;color:var(--text);">${escapeHtml(b.message)}</div>
+          </div>`
+        ).join("");
+      } catch (e) {
+        box.textContent = e.message;
+      }
+    }
+
+    // Support
+    async function sendSupport() {
+      try {
+        const message = document.getElementById("supMsg").value.trim();
+        if (!message) return showAlert("Please write a message first.", "error");
+        await apiCall("/api/support", {
+          method: "POST",
+          body: JSON.stringify({ uid: currentUser.uid, message })
+        });
+        document.getElementById("supMsg").value = "";
+        showAlert("Support message sent!", "success");
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    // Admin
+    async function loadAdmin() {
+      try {
+        const res = await apiCall("/api/admin/overview");
+        document.getElementById("admTotBal").textContent = "$" + Number(res.stats.totalUsersBalance || 0).toFixed(2);
+        document.getElementById("admUsersCnt").textContent = res.stats.activeUsersCount || 0;
+        document.getElementById("admOnlineCnt").textContent = res.stats.onlineTodayCount || 0;
+        document.getElementById("admTasksCnt").textContent = res.stats.totalTasksCompleted || 0;
+
+        const wds = res.withdrawals || [];
+        const wdBox = document.getElementById("admWdList");
+        if (!wds.length) {
+          wdBox.textContent = "No withdrawal requests.";
+        } else {
+          wdBox.innerHTML = `<div class="table-wrap"><table>
+            <thead><tr><th>User</th><th>Method</th><th>Account / Binance</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${wds.map(w => {
+                const det = w.method === "Binance"
+                  ? `${escapeHtml(w.binanceNickname)} (${escapeHtml(w.binanceId)})`
+                  : `${escapeHtml(w.accountName)} (${escapeHtml(w.accountNumber)})`;
+                const actions = w.status === "pending"
+                  ? `<button class="btn-success" onclick="decideWd('${w.id}', 'approve')">Approve</button>
+                     <button class="btn-danger" onclick="decideWd('${w.id}', 'reject')">Reject</button>`
+                  : "-";
+                return `<tr>
+                  <td>${escapeHtml(w.email)}<br><span class="muted">${escapeHtml(w.uid)}</span></td>
+                  <td>${escapeHtml(w.method)}</td>
+                  <td>${det}</td>
+                  <td>$${Number(w.amount).toFixed(2)}</td>
+                  <td><span class="badge badge-${w.status}">${w.status}</span></td>
+                  <td style="white-space:nowrap;">${actions}</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table></div>`;
+        }
+
+        const msgs = res.messages || [];
+        const msgBox = document.getElementById("admMsgList");
+        if (!msgs.length) {
+          msgBox.textContent = "No support messages.";
+        } else {
+          msgBox.innerHTML = msgs.map(m =>
+            `<div class="stat-box" style="margin-bottom:8px;">
+              <div class="muted">${escapeHtml(m.uid)} • ${escapeHtml(m.createdAt)}</div>
+              <div style="margin-top:4px;color:var(--text);">${escapeHtml(m.message)}</div>
+            </div>`
+          ).join("");
+        }
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    async function decideWd(id, decision) {
+      try {
+        await apiCall("/api/admin/withdraw/decide", {
+          method: "POST",
+          body: JSON.stringify({ id, decision })
+        });
+        showAlert(`Withdrawal ${decision}d!`, "success");
+        loadAdmin();
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    async function adminAdjust() {
+      try {
+        const uid = document.getElementById("adjUid").value.trim();
+        const mode = document.getElementById("adjMode").value;
+        const amount = Number(document.getElementById("adjAmt").value);
+        await apiCall("/api/admin/adjust-balance", {
+          method: "POST",
+          body: JSON.stringify({ uid, mode, amount })
+        });
+        showAlert("User balance updated!", "success");
+        loadAdmin();
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    async function adminBroadcast() {
+      try {
+        const title = document.getElementById("bcTitle").value.trim();
+        const message = document.getElementById("bcMsg").value.trim();
+        await apiCall("/api/admin/broadcast", {
+          method: "POST",
+          body: JSON.stringify({ title, message })
+        });
+        document.getElementById("bcTitle").value = "";
+        document.getElementById("bcMsg").value = "";
+        showAlert("Announcement published!", "success");
+      } catch (e) {
+        showAlert(e.message, "error");
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function escapeAttr(s) {
+      return String(s || "").replace(/'/g, "\'");
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
